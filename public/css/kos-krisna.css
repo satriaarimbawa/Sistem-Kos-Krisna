@@ -1,61 +1,159 @@
-/* Stylesheet utama Kos Krisna Denpasar (Bootstrap 5 companion, desktop 1440px & mobile 390px) */
+/* Design System Kos Krisna Denpasar — Bootstrap 5 + Deep Teal/Slate Theme (1440px & 390px) */
 :root {
-    --kk-primary: #1d4ed8;
-    --kk-primary-soft: #eff6ff;
-    --kk-sidebar-width: 240px;
-    --kk-bg: #f4f6f9;
-    --kk-border: #e5e7eb;
-    --kk-text: #1f2937;
-    --kk-muted: #6b7280;
+    --kk-primary: #0f766e;
+    --kk-primary-dark: #115e59;
+    --kk-primary-soft: #f0fdfa;
+    --kk-accent: #d97706;
+    --kk-sidebar-bg: #0f172a;
+    --kk-sidebar-hover: rgba(255, 255, 255, 0.08);
+    --kk-sidebar-width: 256px;
+    --kk-bg: #f4f7f6;
+    --kk-surface: #ffffff;
+    --kk-border: #e2e8f0;
+    --kk-text: #0f172a;
+    --kk-muted: #64748b;
+    --kk-radius: 14px;
+    --kk-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --kk-shadow-lg: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+/* Override Bootstrap primary ke warna brand Deep Teal */
+.btn-primary {
+    background-color: var(--kk-primary);
+    border-color: var(--kk-primary);
+}
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active {
+    background-color: var(--kk-primary-dark) !important;
+    border-color: var(--kk-primary-dark) !important;
+}
+.btn-outline-primary {
+    color: var(--kk-primary);
+    border-color: var(--kk-primary);
+}
+.btn-outline-primary:hover,
+.btn-outline-primary:focus {
+    background-color: var(--kk-primary);
+    border-color: var(--kk-primary);
+    color: #ffffff;
+}
+.text-primary {
+    color: var(--kk-primary) !important;
+}
+.bg-primary {
+    background-color: var(--kk-primary) !important;
+}
+.bg-primary.bg-opacity-10 {
+    background-color: var(--kk-primary-soft) !important;
 }
 
 body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     background-color: var(--kk-bg);
     color: var(--kk-text);
-    font-size: 0.9375rem;
+    font-size: 0.925rem;
+    -webkit-font-smoothing: antialiased;
 }
 
-/* Desktop Sidebar */
+/* Dark Slate Desktop Sidebar (1440px) */
 .kk-sidebar {
     position: fixed;
     top: 0;
     left: 0;
     bottom: 0;
     width: var(--kk-sidebar-width);
-    background: #ffffff;
-    border-right: 1px solid var(--kk-border);
+    background: var(--kk-sidebar-bg);
+    color: #e2e8f0;
     display: flex;
     flex-direction: column;
     z-index: 1030;
+    box-shadow: 2px 0 16px rgba(15, 23, 42, 0.08);
 }
 
 .kk-sidebar .kk-brand {
-    padding: 1.15rem 1.25rem;
-    border-bottom: 1px solid var(--kk-border);
+    padding: 1.25rem 1.25rem 1.15rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.kk-brand-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #14b8a6, #0f766e);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(20, 184, 166, 0.35);
+}
+
+.kk-nav-section {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+    padding: 0.75rem 1.25rem 0.35rem;
+    font-weight: 700;
 }
 
 .kk-nav-link {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.7rem;
     padding: 0.625rem 0.9rem;
-    margin: 0.15rem 0.65rem;
-    border-radius: 0.5rem;
-    color: #374151;
+    margin: 0.15rem 0.75rem;
+    border-radius: 10px;
+    color: #cbd5e1;
     text-decoration: none;
     font-weight: 500;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    font-size: 0.875rem;
+    transition: all 0.16s ease;
+}
+
+.kk-nav-link i {
+    font-size: 1.05rem;
+    opacity: 0.9;
 }
 
 .kk-nav-link:hover {
-    background-color: #f3f4f6;
-    color: var(--kk-primary);
+    background-color: var(--kk-sidebar-hover);
+    color: #ffffff;
 }
 
 .kk-nav-link.active {
-    background-color: var(--kk-primary-soft);
-    color: var(--kk-primary);
+    background: linear-gradient(90deg, rgba(20, 184, 166, 0.24), rgba(20, 184, 166, 0.1));
+    color: #5eead4;
     font-weight: 600;
+    box-shadow: inset 3px 0 0 #2dd4bf;
+}
+
+/* Light sidebar variant untuk Portal Penghuni */
+.kk-sidebar-light {
+    background: #ffffff;
+    color: var(--kk-text);
+    border-right: 1px solid var(--kk-border);
+    box-shadow: none;
+}
+.kk-sidebar-light .kk-brand {
+    border-bottom: 1px solid var(--kk-border);
+}
+.kk-sidebar-light .kk-nav-link {
+    color: #475569;
+}
+.kk-sidebar-light .kk-nav-link:hover {
+    background-color: #f1f5f9;
+    color: var(--kk-primary);
+}
+.kk-sidebar-light .kk-nav-link.active {
+    background: var(--kk-primary-soft);
+    color: var(--kk-primary);
+    box-shadow: inset 3px 0 0 var(--kk-primary);
 }
 
 .kk-main {
@@ -66,10 +164,11 @@ body {
 }
 
 .kk-topbar {
-    height: 60px;
-    background: #ffffff;
+    height: 64px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--kk-border);
-    padding: 0 1.5rem;
+    padding: 0 1.75rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -78,16 +177,146 @@ body {
     z-index: 1020;
 }
 
+.kk-user-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.3rem 0.75rem 0.3rem 0.35rem;
+    border-radius: 999px;
+    background: #f8fafc;
+    border: 1px solid var(--kk-border);
+}
+
+.kk-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #0f766e, #14b8a6);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .kk-content {
-    padding: 1.5rem;
+    padding: 1.5rem 1.75rem;
     flex: 1;
 }
 
 .kk-card {
-    background: #ffffff;
+    background: var(--kk-surface);
     border: 1px solid var(--kk-border);
-    border-radius: 0.75rem;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    border-radius: var(--kk-radius);
+    box-shadow: var(--kk-shadow);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.kk-kpi-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.kk-kpi-card:hover {
+    box-shadow: var(--kk-shadow-lg);
+    transform: translateY(-2px);
+}
+
+.kk-kpi-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+
+.kk-kpi-teal { background: #ccfbf1; color: #0f766e; }
+.kk-kpi-amber { background: #fef3c7; color: #b45309; }
+.kk-kpi-emerald { background: #d1fae5; color: #047857; }
+.kk-kpi-rose { background: #ffe4e6; color: #be123c; }
+
+.table > thead th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--kk-muted);
+    font-weight: 700;
+    border-bottom-width: 1px;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+}
+
+.form-control,
+.form-select {
+    border-color: #cbd5e1;
+    border-radius: 10px;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    background-repeat: no-repeat !important;
+    padding-right: 2.25rem !important;
+}
+
+select.form-select::picker-icon {
+    display: none !important;
+}
+
+.modal-content {
+    background-color: #ffffff !important;
+    --bs-modal-bg: #ffffff;
+    opacity: 1 !important;
+    border-radius: 14px;
+    border: 1px solid var(--kk-border);
+}
+
+.modal-body.bg-light {
+    background-color: #f8fafc !important;
+}
+
+/* Sembunyikan ringkasan Inggris bawaan Laravel pagination (kita pakai teks Indonesia sendiri) */
+nav[role="navigation"] .d-none.flex-sm-fill p.text-muted {
+    display: none;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--kk-primary);
+    box-shadow: 0 0 0 0.2rem rgba(15, 118, 110, 0.14);
+}
+
+.btn {
+    border-radius: 10px;
+    font-weight: 500;
+}
+
+/* Grup tombol aksi sejajar (1 baris rapi di desktop, grid 2x2 rapi di mobile) */
+.kk-action-group {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.45rem;
+}
+
+.kk-action-group .btn {
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 991.98px) {
+    .kk-action-group {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+    .kk-action-group .btn {
+        width: 100%;
+    }
 }
 
 .btn-touch {
@@ -96,6 +325,40 @@ body {
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
+}
+
+/* Auth page subtle background */
+.kk-auth-bg {
+    background: radial-gradient(circle at top left, #ccfbf1 0%, #f4f7f6 42%, #e2e8f0 100%);
+}
+
+/* Mobile Drawer Fix (cegah overflow di layar 390px) */
+.offcanvas {
+    width: min(300px, 85vw) !important;
+    max-width: 85vw !important;
+}
+
+/* Notification Dropdown Inbox */
+.kk-notif-dropdown {
+    width: 340px;
+    max-width: 92vw;
+    border: 1px solid var(--kk-border);
+    border-radius: 14px;
+    box-shadow: var(--kk-shadow-lg);
+    overflow: hidden;
+}
+
+.kk-notif-item {
+    border-bottom: 1px solid #f1f5f9;
+    transition: background-color 0.15s ease;
+}
+
+.kk-notif-item:hover {
+    background-color: #f8fafc;
+}
+
+.kk-notif-item.unread {
+    background-color: var(--kk-primary-soft);
 }
 
 /* Mobile Bottom Navigation (390px) */
@@ -110,11 +373,11 @@ body {
 
     .kk-main {
         margin-left: 0;
-        padding-bottom: 74px;
+        padding-bottom: 78px;
     }
 
     .kk-topbar {
-        height: 56px;
+        height: 58px;
         padding: 0 1rem;
     }
 
@@ -134,13 +397,15 @@ body {
         left: 0;
         right: 0;
         bottom: 0;
-        height: 64px;
-        background: #ffffff;
+        height: 66px;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(10px);
         border-top: 1px solid var(--kk-border);
+        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.05);
         display: flex;
         align-items: center;
         justify-content: space-around;
-        z-index: 1035;
+        z-index: 1025;
         padding-bottom: env(safe-area-inset-bottom);
     }
 
@@ -166,7 +431,7 @@ body {
 
     .kk-bottom-item.active {
         color: var(--kk-primary);
-        font-weight: 600;
+        font-weight: 700;
     }
 }
 
@@ -178,14 +443,17 @@ body {
     padding: 0.5rem 0;
 }
 
+.kk-receipt-card,
 #receipt-capture {
     width: 520px;
     min-width: 520px;
     background: #ffffff;
-    border: 1px solid #d1d5db;
-    border-radius: 0.5rem;
-    padding: 1.5rem;
-    color: #111827;
+    border: 1px solid #cbd5e1;
+    border-top: 6px solid var(--kk-primary);
+    border-radius: 12px;
+    padding: 1.65rem;
+    color: #0f172a;
+    box-shadow: var(--kk-shadow);
 }
 
 /* Print CSS untuk Laporan Rekapitulasi (D-08) */

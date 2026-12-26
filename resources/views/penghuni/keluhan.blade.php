@@ -17,7 +17,7 @@
     @if (! $penempatan)
         <div class="alert alert-warning small mb-0">Anda belum memiliki kamar aktif untuk mengajukan keluhan.</div>
     @else
-        <form method="POST" action="{{ route('penghuni.keluhan.store') }}">
+        <form method="POST" action="{{ route('penghuni.keluhan.store') }}" enctype="multipart/form-data">
             @csrf
             <div class="row g-3">
                 <div class="col-md-4">
@@ -31,6 +31,11 @@
                 <div class="col-12">
                     <label for="deskripsi" class="form-label small fw-semibold">Deskripsi Kerusakan</label>
                     <textarea id="deskripsi" name="deskripsi" class="form-control" rows="3" placeholder="Jelaskan detail kerusakan fasilitas di kamar..." required>{{ old('deskripsi') }}</textarea>
+                </div>
+                <div class="col-12">
+                    <label for="foto_bukti" class="form-label small fw-semibold">Foto Bukti Kerusakan <span class="text-danger">*</span></label>
+                    <input type="file" id="foto_bukti" name="foto_bukti" class="form-control" accept="image/*" capture="environment" required>
+                    <div class="form-text">Di HP bisa langsung ambil foto dari kamera belakang atau pilih dari galeri (JPG/PNG/WEBP, maks. 2 MB).</div>
                 </div>
             </div>
             <button type="submit" class="btn btn-primary mt-3 btn-touch fw-semibold">
@@ -68,6 +73,33 @@
                         @if ($k->tanggal_selesai) • Selesai: {{ $k->tanggal_selesai->translatedFormat('d M Y') }} @endif
                     </div>
                     <div class="small">{{ $k->deskripsi }}</div>
+                    @if ($k->foto_bukti)
+                        <div class="mt-2 d-flex align-items-center gap-3">
+                            <a href="#" data-bs-toggle="modal" data-bs-target="#modalFotoTenant{{ $k->id }}" title="Klik untuk perbesar foto">
+                                <img src="{{ route('keluhan.foto', $k) }}"
+                                     alt="Bukti kerusakan {{ $k->judul_keluhan }}"
+                                     class="rounded-3 border shadow-sm"
+                                     style="width: 120px; height: 85px; object-fit: cover; cursor: zoom-in;">
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalFotoTenant{{ $k->id }}">
+                                <i class="bi bi-zoom-in me-1"></i>Perbesar
+                            </button>
+                        </div>
+
+                        <div class="modal fade" id="modalFotoTenant{{ $k->id }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title h6 fw-bold">Foto Bukti — {{ $k->judul_keluhan }}</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                                    </div>
+                                    <div class="modal-body text-center bg-light">
+                                        <img src="{{ route('keluhan.foto', $k) }}" alt="Bukti kerusakan {{ $k->judul_keluhan }}" class="img-fluid rounded">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
                     @if ($k->catatan_perbaikan)
                         <div class="small text-success bg-light rounded p-2 mt-2">
                             <strong>Catatan Pemilik:</strong> {{ $k->catatan_perbaikan }}

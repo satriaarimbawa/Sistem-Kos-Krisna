@@ -41,9 +41,9 @@
                                 </span>
                             </td>
                             <td>
-                                <a href="{{ route('penghuni.kuitansi.show', $t) }}" class="btn btn-sm btn-outline-primary">
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalKuitansi{{ $t->id }}">
                                     <i class="bi bi-file-image"></i> Lihat / Unduh
-                                </a>
+                                </button>
                             </td>
                         </tr>
                     @endforeach
@@ -63,11 +63,20 @@
                     </div>
                     <div class="d-flex justify-content-between align-items-center mt-2">
                         <span class="fw-semibold">Rp {{ number_format((float) $t->total_tagihan, 0, ',', '.') }}</span>
-                        <a href="{{ route('penghuni.kuitansi.show', $t) }}" class="btn btn-sm btn-outline-primary">Lihat / Unduh</a>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalKuitansi{{ $t->id }}">Lihat / Unduh</button>
                     </div>
                 </div>
             @endforeach
         </div>
+
+        @foreach ($arsipList as $t)
+            @include('partials.receipt-modal', ['t' => $t, 'pemilik' => $pemilik, 'isOwner' => false])
+        @endforeach
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="{{ asset('js/receipt-export.js') }}"></script>
+@endpush

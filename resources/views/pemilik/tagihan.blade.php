@@ -10,6 +10,97 @@
     </div>
 @endif
 
+{{-- Panel Laporan Meteran Mandiri dari Penghuni (D10) --}}
+@if ($laporanMeteranPending->isNotEmpty())
+    <div class="kk-card border-primary-subtle p-3 p-md-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h2 class="h6 fw-bold mb-0"><i class="bi bi-camera-fill text-primary me-1"></i>Laporan Meteran Masuk dari Penghuni ({{ $laporanMeteranPending->count() }})</h2>
+                <div class="small text-muted">Cocokkan angka yang diketik penghuni dengan foto meterannya sebelum membuat tagihan.</div>
+            </div>
+        </div>
+        <div class="d-flex flex-column gap-3">
+            @foreach ($laporanMeteranPending as $lap)
+                @php
+                    $kwhLaluLap = $lap->penempatanKamar->kwhLaluOtomatis();
+                    $selisihLap = max(0, $lap->kwh_dilaporkan - $kwhLaluLap);
+                @endphp
+                <div class="border rounded-3 p-3 bg-white">
+                    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <a href="#" data-bs-toggle="modal" data-bs-target="#modalFotoMeteran{{ $lap->id }}" title="Klik untuk perbesar foto meteran">
+                                <img src="{{ route('meteran.foto', $lap) }}"
+                                     alt="Foto meteran Kamar {{ $lap->penempatanKamar->kamar->nomor_kamar }}"
+                                     class="rounded-3 border shadow-sm"
+                                     style="width: 110px; height: 80px; object-fit: cover; cursor: zoom-in;">
+                            </a>
+                            <div>
+                                <div class="fw-bold">
+                                    Kamar {{ $lap->penempatanKamar->kamar->nomor_kamar }} — {{ $lap->penempatanKamar->penghuni->nama_lengkap }}
+                                    <span class="badge bg-warning text-dark ms-1">Menunggu Verifikasi</span>
+                                </div>
+                                <div class="small text-muted">
+                                    Lapor: {{ $lap->tanggal_lapor->translatedFormat('d M Y') }} •
+                                    kWh Lalu (Otomatis): <strong>{{ $kwhLaluLap }}</strong> →
+                                    Dilaporkan: <strong class="text-primary">{{ $lap->kwh_dilaporkan }}</strong> (+{{ $selisihLap }} kWh)
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                            <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" data-bs-toggle="modal" data-bs-target="#modalFotoMeteran{{ $lap->id }}">
+                                <i class="bi bi-zoom-in me-1"></i>Perbesar Foto
+                            </button>
+                            <button type="button" class="btn btn-sm btn-primary text-nowrap"
+                                    onclick="terapkanLaporanMeteran({{ $lap->id }}, {{ $lap->penempatan_id }}, {{ $lap->kwh_dilaporkan }})">
+                                <i class="bi bi-check2-circle me-1"></i>Pakai ke Form Tagihan
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger text-nowrap" data-bs-toggle="modal" data-bs-target="#modalTolakMeteran{{ $lap->id }}">
+                                Tolak
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Lightbox Foto Meteran --}}
+                <div class="modal fade" id="modalFotoMeteran{{ $lap->id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title h6 fw-bold">Foto Meteran — Kamar {{ $lap->penempatanKamar->kamar->nomor_kamar }} (Dilaporkan: {{ $lap->kwh_dilaporkan }} kWh)</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                            </div>
+                            <div class="modal-body text-center bg-light">
+                                <img src="{{ route('meteran.foto', $lap) }}" alt="Foto meteran" class="img-fluid rounded">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Modal Tolak Laporan Meteran --}}
+                <div class="modal fade" id="modalTolakMeteran{{ $lap->id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <form method="POST" action="{{ route('pemilik.meteran.tolak', $lap) }}" class="modal-content">
+                            @csrf
+                            <div class="modal-header">
+                                <h5 class="modal-title h6 fw-bold">Tolak Laporan Meteran — Kamar {{ $lap->penempatanKamar->kamar->nomor_kamar }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <label class="form-label small fw-semibold">Alasan Penolakan</label>
+                                <input type="text" name="catatan_pemilik" class="form-control" placeholder="Contoh: Foto buram / angka tidak sesuai foto" required>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                                <button type="submit" class="btn btn-danger">Kirim Penolakan</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+@endif
+
 {{-- Tahap 1: Buat Tagihan & Kuitansi Baru --}}
 <div class="kk-card p-3 p-md-4 mb-4">
     <h2 class="h6 fw-bold mb-1">Tahap 1: Buat Tagihan & Kuitansi Digital (Belum Lunas)</h2>
@@ -20,6 +111,7 @@
 
     <form method="POST" action="{{ route('pemilik.tagihan.store') }}" id="formBuatTagihan">
         @csrf
+        <input type="hidden" name="laporan_meteran_id" id="laporanMeteranId" value="">
         <div class="row g-3">
             <div class="col-md-5">
                 <label class="form-label small fw-semibold">Pilih Kamar / Penghuni Aktif</label>
@@ -47,8 +139,9 @@
             </div>
 
             <div class="col-6 col-md-3">
-                <label class="form-label small fw-semibold">kWh Bulan Lalu</label>
-                <input type="number" name="kwh_lalu" id="kwhLalu" class="form-control" min="0" value="0" required>
+                <label class="form-label small fw-semibold">kWh Bulan Lalu (Otomatis)</label>
+                <input type="number" name="kwh_lalu" id="kwhLalu" class="form-control bg-light text-muted" min="0" value="0" readonly tabindex="-1">
+                <div class="form-text">Terkunci otomatis dari bulan lalu / kWh awal.</div>
             </div>
             <div class="col-6 col-md-3">
                 <label class="form-label small fw-semibold">kWh Bulan Berjalan</label>
@@ -56,7 +149,10 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label small fw-semibold">Biaya Sewa (Opsional Override)</label>
-                <input type="number" name="biaya_sewa_override" id="biayaSewaOverride" class="form-control" min="0" placeholder="Otomatis sistem">
+                <div class="input-group">
+                    <span class="input-group-text">Rp</span>
+                    <input type="text" inputmode="numeric" name="biaya_sewa_override" id="biayaSewaOverride" class="form-control js-rupiah" placeholder="Otomatis sistem">
+                </div>
                 <div class="form-text" id="infoSkemaSewa">Mengikuti skema kamar.</div>
             </div>
             <div class="col-md-3">
@@ -141,9 +237,9 @@
                 @endif
 
                 <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ route('pemilik.tagihan.kuitansi', $t) }}" class="btn btn-sm btn-outline-primary">
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalKuitansi{{ $t->id }}">
                         <i class="bi bi-file-image"></i> Pratinjau Kuitansi / WA
-                    </a>
+                    </button>
                     @if ($t->status_pembayaran === 'Belum Lunas')
                         <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalBayar{{ $t->id }}">
                             <i class="bi bi-cash-coin"></i> Konfirmasi Pembayaran
@@ -151,6 +247,8 @@
                     @endif
                 </div>
             </div>
+
+            @include('partials.receipt-modal', ['t' => $t, 'pemilik' => $pemilik, 'isOwner' => true])
 
             {{-- Modal Konfirmasi Pembayaran --}}
             @if ($t->status_pembayaran === 'Belum Lunas')
@@ -168,8 +266,11 @@
                                     Jika dibayar sebagian, sisa otomatis tercatat sebagai tunggakan.
                                 </div>
                                 <div>
-                                    <label class="form-label small fw-semibold">Nominal Dibayar (Rp)</label>
-                                    <input type="number" name="nominal" class="form-control" min="1" max="{{ (float) $t->sisa_tagihan }}" value="{{ (int) $t->sisa_tagihan }}" required>
+                                    <label class="form-label small fw-semibold">Nominal Dibayar</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">Rp</span>
+                                        <input type="text" inputmode="numeric" name="nominal" class="form-control js-rupiah" value="{{ (int) $t->sisa_tagihan }}" required>
+                                    </div>
                                 </div>
                                 <div>
                                     <label class="form-label small fw-semibold">Metode Pembayaran</label>
@@ -203,6 +304,16 @@
 @endsection
 
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="{{ asset('js/receipt-export.js') }}"></script>
+@if (session('open_kuitansi_id'))
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const el = document.getElementById('modalKuitansi{{ (int) session('open_kuitansi_id') }}');
+        if (el) new bootstrap.Modal(el).show();
+    });
+</script>
+@endif
 <script>
     const penempatanData = @json($penempatanJson);
     const tarifKwh = {{ (float) ($tarifAktif?->tarif_listrik_per_kwh ?? 2500) }};
@@ -264,7 +375,7 @@
         }
 
         if (sewaOverride.value !== '') {
-            sewa = Math.max(0, parseFloat(sewaOverride.value) || 0);
+            sewa = Math.max(0, window.parseRupiah ? window.parseRupiah(sewaOverride.value) : (parseFloat(sewaOverride.value) || 0));
         }
 
         const selisih = Math.max(0, (parseInt(kwhSekarang.value, 10) || 0) - (parseInt(kwhLalu.value, 10) || 0));
@@ -279,5 +390,14 @@
     sel?.addEventListener('change', updateAutoFields);
     periodeMulai?.addEventListener('change', updateAutoFields);
     [kwhLalu, kwhSekarang, sewaOverride].forEach(el => el?.addEventListener('input', calcPreview));
+
+    window.terapkanLaporanMeteran = function (laporanId, penempatanId, kwhDilaporkan) {
+        document.getElementById('laporanMeteranId').value = String(laporanId);
+        sel.value = String(penempatanId);
+        updateAutoFields();
+        kwhSekarang.value = String(kwhDilaporkan);
+        calcPreview();
+        document.getElementById('formBuatTagihan')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
 </script>
 @endpush

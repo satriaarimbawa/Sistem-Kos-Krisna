@@ -9,6 +9,7 @@ use App\Models\PenempatanKamar;
 use App\Models\Penghuni;
 use App\Models\User;
 use App\Support\PhoneHelper;
+use App\Support\SecureUpload;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -65,7 +66,7 @@ class PenghuniController extends Controller
             'ktp_nama' => ['required', 'array', 'min:1'],
             'ktp_nama.*' => ['required', 'string', 'max:120'],
             'ktp_foto' => ['required', 'array', 'min:1'],
-            'ktp_foto.*' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'ktp_foto.*' => SecureUpload::imageRules(true),
         ]);
 
         if (count($validated['ktp_foto']) < (int) $validated['jumlah_dewasa']) {
@@ -167,7 +168,7 @@ class PenghuniController extends Controller
     {
         $validated = $request->validate([
             'nama_dewasa' => ['required', 'string', 'max:120'],
-            'file_ktp' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'file_ktp' => SecureUpload::imageRules(true),
         ]);
 
         $path = $request->file('file_ktp')->store('penempatan_'.$penempatan->id, 'ktp_private');
@@ -184,9 +185,7 @@ class PenghuniController extends Controller
     /** Sajikan berkas foto KTP dari disk privat (khusus Pemilik Kos). */
     public function showKtp(FotoKtp $fotoKtp): StreamedResponse
     {
-        abort_unless(Storage::disk('ktp_private')->exists($fotoKtp->file_path), 404);
-
-        return Storage::disk('ktp_private')->response($fotoKtp->file_path);
+        return SecureUpload::streamPrivateImage('ktp_private', $fotoKtp->file_path);
     }
 
     /** Hapus berkas foto KTP dari disk privat dan basis data. */

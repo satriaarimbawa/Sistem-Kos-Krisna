@@ -20,12 +20,18 @@
     <form method="POST" action="{{ route('pemilik.tarif.store') }}" class="row g-3 align-items-end">
         @csrf
         <div class="col-md-4">
-            <label class="form-label small fw-semibold">Tarif Listrik / kWh (Rp)</label>
-            <input type="number" name="tarif_listrik_per_kwh" class="form-control" min="0" step="100" value="{{ old('tarif_listrik_per_kwh', (int) ($tarifAktif?->tarif_listrik_per_kwh ?? 2500)) }}" required>
+            <label class="form-label small fw-semibold">Tarif Listrik / kWh</label>
+            <div class="input-group">
+                <span class="input-group-text">Rp</span>
+                <input type="text" inputmode="numeric" name="tarif_listrik_per_kwh" class="form-control js-rupiah" value="{{ old('tarif_listrik_per_kwh', (int) ($tarifAktif?->tarif_listrik_per_kwh ?? 2500)) }}" required>
+            </div>
         </div>
         <div class="col-md-4">
-            <label class="form-label small fw-semibold">Biaya Tambahan &gt;2 Dewasa / Org (Rp)</label>
-            <input type="number" name="biaya_tambahan_per_orang" class="form-control" min="0" step="1000" value="{{ old('biaya_tambahan_per_orang', (int) ($tarifAktif?->biaya_tambahan_per_orang ?? 150000)) }}" required>
+            <label class="form-label small fw-semibold">Biaya Tambahan &gt;2 Dewasa / Org</label>
+            <div class="input-group">
+                <span class="input-group-text">Rp</span>
+                <input type="text" inputmode="numeric" name="biaya_tambahan_per_orang" class="form-control js-rupiah" value="{{ old('biaya_tambahan_per_orang', (int) ($tarifAktif?->biaya_tambahan_per_orang ?? 150000)) }}" required>
+            </div>
         </div>
         <div class="col-md-2">
             <label class="form-label small fw-semibold">Berlaku Mulai</label>
@@ -40,21 +46,21 @@
 {{-- Header & Filter Kamar --}}
 <div class="kk-card p-3 p-md-4">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
-        <h2 class="h6 fw-bold mb-0">Master Data Kamar ({{ $kamarList->count() }} Unit)</h2>
-        <div class="d-flex flex-wrap gap-2">
-            <form method="GET" action="{{ route('pemilik.kamar.index') }}" class="d-flex gap-2">
-                <select name="lokasi" class="form-select form-select-sm" onchange="this.form.submit()">
+        <h2 class="h6 fw-bold mb-0">Master Data Kamar ({{ $kamarList->total() }} Unit)</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <form method="GET" action="{{ route('pemilik.kamar.index') }}" class="d-flex flex-wrap gap-2">
+                <select name="lokasi" class="form-select form-select-sm w-auto" style="min-width: 140px;" onchange="this.form.submit()">
                     <option value="">Semua Lokasi</option>
                     <option value="Lokasi 1" @selected(request('lokasi') === 'Lokasi 1')>Lokasi 1</option>
                     <option value="Lokasi 2" @selected(request('lokasi') === 'Lokasi 2')>Lokasi 2</option>
                 </select>
-                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                <select name="status" class="form-select form-select-sm w-auto" style="min-width: 140px;" onchange="this.form.submit()">
                     <option value="">Semua Status</option>
                     <option value="Kosong" @selected(request('status') === 'Kosong')>Kosong</option>
                     <option value="Terisi" @selected(request('status') === 'Terisi')>Terisi</option>
                 </select>
             </form>
-            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalTambahKamar">
+            <button type="button" class="btn btn-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#modalTambahKamar">
                 <i class="bi bi-plus-lg"></i> Tambah Kamar
             </button>
         </div>
@@ -71,7 +77,7 @@
                     <th>Kapasitas Maks.</th>
                     <th>Status</th>
                     <th>Penghuni Aktif</th>
-                    <th>Aksi</th>
+                    <th class="text-end">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -87,12 +93,12 @@
                             </span>
                         </td>
                         <td class="small text-muted">{{ $kamar->penempatanAktif?->penghuni?->nama_lengkap ?? '-' }}</td>
-                        <td>
-                            <div class="d-flex gap-1">
-                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalEditKamar{{ $kamar->id }}">Ubah</button>
-                                <form method="POST" action="{{ route('pemilik.kamar.destroy', $kamar) }}" onsubmit="return confirm('Hapus Kamar {{ $kamar->nomor_kamar }}?')">
+                        <td class="text-end">
+                            <div class="d-inline-flex align-items-center justify-content-end gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#modalEditKamar{{ $kamar->id }}">Ubah</button>
+                                <form method="POST" action="{{ route('pemilik.kamar.destroy', $kamar) }}" class="m-0" onsubmit="return confirm('Hapus Kamar {{ $kamar->nomor_kamar }}?')">
                                     @csrf @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" @disabled($kamar->status_kamar === 'Terisi')>Hapus</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap" @disabled($kamar->status_kamar === 'Terisi')>Hapus</button>
                                 </form>
                             </div>
                         </td>
@@ -125,6 +131,9 @@
             </div>
         @endforeach
     </div>
+
+    {{-- Pagination Bootstrap 5 (Bahasa Indonesia bersih) --}}
+    {{ $kamarList->onEachSide(1)->links('partials.pagination') }}
 </div>
 
 {{-- Modal Tambah Kamar --}}
@@ -149,8 +158,11 @@
                     </select>
                 </div>
                 <div>
-                    <label class="form-label small fw-semibold">Tarif Sewa / Bulan (Rp)</label>
-                    <input type="number" name="tarif_sewa" class="form-control" min="0" value="600000" required>
+                    <label class="form-label small fw-semibold">Tarif Sewa / Bulan</label>
+                    <div class="input-group">
+                        <span class="input-group-text">Rp</span>
+                        <input type="text" inputmode="numeric" name="tarif_sewa" class="form-control js-rupiah" value="600000" required>
+                    </div>
                 </div>
                 <div>
                     <label class="form-label small fw-semibold">Kapasitas Maks. (Dewasa)</label>
@@ -188,8 +200,11 @@
                     </select>
                 </div>
                 <div>
-                    <label class="form-label small fw-semibold">Tarif Sewa / Bulan (Rp)</label>
-                    <input type="number" name="tarif_sewa" class="form-control" min="0" value="{{ (int) $kamar->tarif_sewa }}" required>
+                    <label class="form-label small fw-semibold">Tarif Sewa / Bulan</label>
+                    <div class="input-group">
+                        <span class="input-group-text">Rp</span>
+                        <input type="text" inputmode="numeric" name="tarif_sewa" class="form-control js-rupiah" value="{{ (int) $kamar->tarif_sewa }}" required>
+                    </div>
                 </div>
                 <div>
                     <label class="form-label small fw-semibold">Kapasitas Maks. (Dewasa)</label>

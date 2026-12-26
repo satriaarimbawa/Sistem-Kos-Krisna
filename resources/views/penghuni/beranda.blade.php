@@ -86,12 +86,66 @@
                             <span>Rp {{ number_format((float) $tagihanTerbaru->sisa_tagihan, 0, ',', '.') }}</span>
                         </div>
                     </div>
-                    <a href="{{ route('penghuni.kuitansi.show', $tagihanTerbaru) }}" class="btn btn-primary btn-sm btn-touch">
+                    <button type="button" class="btn btn-primary btn-sm btn-touch" data-bs-toggle="modal" data-bs-target="#modalKuitansi{{ $tagihanTerbaru->id }}">
                         <i class="bi bi-file-image"></i> Lihat / Unduh Kuitansi
-                    </a>
+                    </button>
+                    @include('partials.receipt-modal', ['t' => $tagihanTerbaru, 'pemilik' => $pemilik, 'isOwner' => false])
                 @endif
             </div>
         </div>
+    </div>
+
+    {{-- Setor Angka & Foto Meteran Mandiri (D10) --}}
+    <div class="kk-card p-4 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+            <div>
+                <h2 class="h6 fw-bold mb-0"><i class="bi bi-camera-fill text-primary me-1"></i>Setor Angka & Foto Meteran Listrik</h2>
+                <div class="small text-muted">Kirim foto meteran kamar Anda agar pemilik dapat memverifikasi tagihan tanpa menunggu pengecekan keliling.</div>
+            </div>
+            @if ($laporanTerakhir)
+                @php
+                    $badgeLap = match($laporanTerakhir->status) {
+                        'Disetujui' => 'bg-success',
+                        'Ditolak' => 'bg-danger',
+                        default => 'bg-warning text-dark',
+                    };
+                @endphp
+                <span class="badge {{ $badgeLap }} text-nowrap">Terakhir ({{ $laporanTerakhir->kwh_dilaporkan }} kWh): {{ $laporanTerakhir->status }}</span>
+            @endif
+        </div>
+
+        @if ($errors->any())
+            <div class="alert alert-danger small py-2 mb-3">
+                <ul class="mb-0 ps-3">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            </div>
+        @endif
+
+        @if ($laporanTerakhir && $laporanTerakhir->status === 'Ditolak' && $laporanTerakhir->catatan_pemilik)
+            <div class="alert alert-danger small py-2 mb-3">
+                <strong>Catatan Penolakan Pemilik:</strong> {{ $laporanTerakhir->catatan_pemilik }}
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('penghuni.meteran.store') }}" enctype="multipart/form-data" class="row g-3 align-items-end">
+            @csrf
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold">kWh Bulan Lalu (Otomatis)</label>
+                <input type="text" class="form-control" value="{{ $kwhLaluOtomatis }} kWh" readonly disabled>
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="kwh_dilaporkan" class="form-label small fw-semibold">Angka Meteran Sekarang</label>
+                <input type="number" id="kwh_dilaporkan" name="kwh_dilaporkan" class="form-control" min="{{ $kwhLaluOtomatis }}" value="{{ old('kwh_dilaporkan', $kwhLaluOtomatis) }}" required>
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="foto_meteran" class="form-label small fw-semibold">Foto Angka Meteran <span class="text-danger">*</span></label>
+                <input type="file" id="foto_meteran" name="foto_meteran" class="form-control" accept="image/*" capture="environment" required>
+            </div>
+            <div class="col-12 col-md-2">
+                <button type="submit" class="btn btn-primary w-100 btn-touch fw-semibold">
+                    <i class="bi bi-send"></i> Kirim
+                </button>
+            </div>
+        </form>
     </div>
 
     {{-- Rekening Pembayaran Pemilik --}}
@@ -118,3 +172,8 @@
     </div>
 @endif
 @endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="{{ asset('js/receipt-export.js') }}"></script>
+@endpush

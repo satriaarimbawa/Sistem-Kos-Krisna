@@ -4,10 +4,11 @@
     $kamar = $penempatan->kamar;
     $penghuni = $penempatan->penghuni;
     $kuitansi = $tagihan->kuitansi;
+    $captureId = $captureId ?? 'receipt-capture';
 @endphp
 
 <div class="kk-receipt-stage">
-    <div id="receipt-capture">
+    <div id="{{ $captureId }}" class="kk-receipt-card">
         {{-- Header Kuitansi --}}
         <div class="d-flex justify-content-between align-items-start pb-3 border-bottom border-2">
             <div>

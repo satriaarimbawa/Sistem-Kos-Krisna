@@ -14,8 +14,16 @@ use App\Http\Controllers\Penghuni\KeluhanController as PenghuniKeluhanController
 use App\Http\Controllers\Penghuni\KuitansiController as PenghuniKuitansiController;
 use Illuminate\Support\Facades\Route;
 
-// Redirect root ke login (atau ke beranda sesuai role jika sudah masuk).
-Route::get('/', fn () => redirect()->route('login'));
+// Redirect root sesuai role jika sudah masuk, atau ke halaman login.
+Route::get('/', function () {
+    if (auth()->check()) {
+        return auth()->user()->isPemilik()
+            ? redirect()->route('pemilik.dasbor')
+            : redirect()->route('penghuni.beranda');
+    }
+
+    return redirect()->route('login');
+})->name('home');
 
 // Autentikasi (Publik)
 Route::middleware('guest')->group(function () {
@@ -29,6 +37,12 @@ Route::middleware('auth')->group(function () {
     // Ganti password mandiri (Pemilik & Penghuni — D7)
     Route::get('/ubah-password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('/ubah-password', [PasswordController::class, 'update'])->name('password.update');
+
+    // Akses privat foto bukti kerusakan keluhan (Pemilik & penghuni pelapor — D9)
+    Route::get('/keluhan/{keluhan}/foto', [KeluhanController::class, 'showFoto'])->name('keluhan.foto');
+
+    // Akses privat foto meteran listrik mandiri (Pemilik & penghuni pelapor — D10)
+    Route::get('/meteran/{laporan}/foto', [TagihanController::class, 'showFotoMeteran'])->name('meteran.foto');
 });
 
 // Portal Pemilik Kos (Admin Utama)
@@ -65,11 +79,14 @@ Route::middleware(['auth', 'role:pemilik'])
         Route::post('/tagihan', [TagihanController::class, 'store'])->name('tagihan.store');
         Route::post('/tagihan/{tagihan}/bayar', [TagihanController::class, 'konfirmasiPembayaran'])->name('tagihan.bayar');
         Route::get('/tagihan/{tagihan}/kuitansi', [TagihanController::class, 'kuitansi'])->name('tagihan.kuitansi');
+        Route::post('/meteran/{laporan}/tolak', [TagihanController::class, 'tolakMeteran'])->name('meteran.tolak');
 
         // Maintenance Logbook Keluhan Hybrid (D-07)
         Route::get('/keluhan', [KeluhanController::class, 'index'])->name('keluhan.index');
         Route::post('/keluhan/whatsapp', [KeluhanController::class, 'storeWhatsapp'])->name('keluhan.whatsapp');
         Route::put('/keluhan/{keluhan}/status', [KeluhanController::class, 'updateStatus'])->name('keluhan.status');
+        Route::get('/notifikasi/{notifikasi}/buka', [KeluhanController::class, 'openNotification'])->name('notifikasi.buka');
+        Route::post('/notifikasi/{notifikasi}/baca', [KeluhanController::class, 'markNotificationRead'])->name('notifikasi.baca');
 
         // Laporan Rekapitulasi Berkala (D-08)
         Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
@@ -81,6 +98,7 @@ Route::middleware(['auth', 'role:penghuni'])
     ->name('penghuni.')
     ->group(function () {
         Route::get('/beranda', [BerandaController::class, 'index'])->name('beranda');
+        Route::post('/meteran', [BerandaController::class, 'storeMeteran'])->name('meteran.store');
         Route::get('/kuitansi', [PenghuniKuitansiController::class, 'index'])->name('kuitansi.index');
         Route::get('/kuitansi/{tagihan}', [PenghuniKuitansiController::class, 'show'])->name('kuitansi.show');
         Route::get('/keluhan', [PenghuniKeluhanController::class, 'index'])->name('keluhan.index');

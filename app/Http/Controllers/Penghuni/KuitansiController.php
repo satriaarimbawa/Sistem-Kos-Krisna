@@ -20,7 +20,12 @@ class KuitansiController extends Controller
         $penghuni = $request->user()->penghuni;
         $tahun = $request->input('tahun');
 
-        $query = TagihanSewa::with(['penempatanKamar.kamar', 'kuitansi'])
+        $query = TagihanSewa::with([
+            'penempatanKamar.kamar',
+            'penempatanKamar.penghuni',
+            'pembayaran' => fn ($q) => $q->orderBy('tanggal_bayar')->orderBy('id'),
+            'kuitansi',
+        ])
             ->whereHas('penempatanKamar', fn ($q) => $q->where('penghuni_id', $penghuni?->id ?? 0))
             ->orderByDesc('periode_mulai')
             ->orderByDesc('id');
@@ -30,8 +35,9 @@ class KuitansiController extends Controller
         }
 
         $arsipList = $query->get();
+        $pemilik = Pemilik::first();
 
-        return view('penghuni.kuitansi-index', compact('arsipList', 'tahun'));
+        return view('penghuni.kuitansi-index', compact('arsipList', 'tahun', 'pemilik'));
     }
 
     /** Tampilkan pratinjau & tombol unduh PNG/JPG satu kuitansi (dengan cek kepemilikan anti-IDOR). */

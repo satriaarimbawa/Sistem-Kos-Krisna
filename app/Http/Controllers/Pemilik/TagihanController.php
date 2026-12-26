@@ -4,16 +4,20 @@ namespace App\Http\Controllers\Pemilik;
 
 use App\Http\Controllers\Controller;
 use App\Models\Kuitansi;
+use App\Models\LaporanMeteran;
 use App\Models\Pembayaran;
 use App\Models\PenempatanKamar;
 use App\Models\PengaturanTarif;
 use App\Models\TagihanSewa;
 use Carbon\Carbon;
+use App\Support\SecureUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Kelola tagihan bulanan/tahunan otomatis, konfirmasi pembayaran (tabel `pembayaran`),
@@ -80,7 +84,15 @@ class TagihanController extends Controller
 
         $tagihanList = $query->get();
 
-        return view('pemilik.tagihan', compact('penempatanAktif', 'tarifAktif', 'penempatanJson', 'tagihanList'));
+        $laporanMeteranPending = LaporanMeteran::with(['penempatanKamar.kamar', 'penempatanKamar.penghuni'])
+            ->where('status', 'Menunggu Verifikasi')
+            ->orderByDesc('tanggal_lapor')
+            ->orderByDesc('id')
+            ->get();
+
+        $pemilik = $request->user()->pemilik;
+
+        return view('pemilik.tagihan', compact('penempatanAktif', 'tarifAktif', 'penempatanJson', 'tagihanList', 'laporanMeteranPending', 'pemilik'));
     }
 
     /** Simpan tagihan baru beserta metadata kuitansi Tahap 1 (`BELUM LUNAS`). */
@@ -91,11 +103,9 @@ class TagihanController extends Controller
             'periode_mulai' => ['required', 'date'],
             'periode_selesai' => ['required', 'date', 'after_or_equal:periode_mulai'],
             'tanggal_jatuh_tempo' => ['nullable', 'date'],
-            'kwh_lalu' => ['required', 'integer', 'min:0'],
-            'kwh_sekarang' => ['required', 'integer', 'gte:kwh_lalu'],
+            'kwh_sekarang' => ['required', 'integer', 'min:0'],
             'biaya_sewa_override' => ['nullable', 'numeric', 'min:0'],
-        ], [
-            'kwh_sekarang.gte' => 'Angka meteran kWh bulan berjalan tidak boleh lebih kecil dari bulan lalu.',
+            'laporan_meteran_id' => ['nullable', 'exists:laporan_meteran,id'],
         ]);
 
         try {
@@ -107,6 +117,12 @@ class TagihanController extends Controller
 
                 if (! $penempatan->status_aktif) {
                     throw new \RuntimeException('Penempatan kamar sudah tidak aktif.');
+                }
+
+                // kWh bulan lalu wajib diambil otomatis dari sistem (tidak bisa diubah di form tagihan).
+                $kwhLalu = $penempatan->kwhLaluOtomatis();
+                if ((int) $validated['kwh_sekarang'] < $kwhLalu) {
+                    throw new \RuntimeException("Angka meteran kWh bulan berjalan tidak boleh lebih kecil dari kWh bulan lalu ({$kwhLalu}).");
                 }
 
                 $periodeMulai = Carbon::parse($validated['periode_mulai']);
@@ -147,7 +163,7 @@ class TagihanController extends Controller
                 $tunggakan = $lastUnpaid ? (float) $lastUnpaid->sisa_tagihan : 0.0;
 
                 $tarifPerKwh = (float) $tarif->tarif_listrik_per_kwh;
-                $biayaListrik = ($validated['kwh_sekarang'] - $validated['kwh_lalu']) * $tarifPerKwh;
+                $biayaListrik = ($validated['kwh_sekarang'] - $kwhLalu) * $tarifPerKwh;
 
                 $dewasaLebih = max(0, (int) $penempatan->jumlah_dewasa - (int) $penempatan->kamar->kapasitas_maks);
                 $biayaTambahan = $dewasaLebih * (float) $tarif->biaya_tambahan_per_orang;
@@ -166,7 +182,7 @@ class TagihanController extends Controller
                     'tanggal_jatuh_tempo' => $jatuhTempo->toDateString(),
                     'biaya_sewa' => $biayaSewa,
                     'tunggakan' => $tunggakan,
-                    'kwh_lalu' => $validated['kwh_lalu'],
+                    'kwh_lalu' => $kwhLalu,
                     'kwh_sekarang' => $validated['kwh_sekarang'],
                     'tarif_per_kwh' => $tarifPerKwh,
                     'biaya_listrik' => $biayaListrik,
@@ -185,14 +201,24 @@ class TagihanController extends Controller
                     'format_gambar' => 'PNG',
                 ]);
 
+                if (! empty($validated['laporan_meteran_id'])) {
+                    LaporanMeteran::whereKey($validated['laporan_meteran_id'])
+                        ->where('penempatan_id', $penempatan->id)
+                        ->update([
+                            'status' => 'Disetujui',
+                            'tagihan_id' => $tagihan->id,
+                        ]);
+                }
+
                 return $tagihan;
             });
         } catch (\RuntimeException $e) {
             return back()->with('error', $e->getMessage())->withInput();
         }
 
-        return redirect()->route('pemilik.tagihan.kuitansi', $tagihan)
-            ->with('success', 'Tagihan dan kuitansi digital berhasil dibuat.');
+        return redirect()->route('pemilik.tagihan.index')
+            ->with('success', 'Tagihan dan kuitansi digital berhasil dibuat.')
+            ->with('open_kuitansi_id', $tagihan->id);
     }
 
     /**
@@ -277,5 +303,31 @@ class TagihanController extends Controller
         $pemilik = auth()->user()->pemilik;
 
         return view('pemilik.kuitansi', compact('tagihan', 'pemilik'));
+    }
+
+    /** Tolak laporan meteran penghuni (mis. foto buram atau angka tidak cocok) beserta catatan. */
+    public function tolakMeteran(Request $request, LaporanMeteran $laporan): RedirectResponse
+    {
+        $validated = $request->validate([
+            'catatan_pemilik' => ['required', 'string', 'max:255'],
+        ]);
+
+        $laporan->update([
+            'status' => 'Ditolak',
+            'catatan_pemilik' => $validated['catatan_pemilik'],
+        ]);
+
+        return back()->with('success', 'Laporan meteran ditandai ditolak agar penghuni dapat mengirim ulang.');
+    }
+
+    /** Sajikan foto meteran listrik dari disk privat `meteran_private` (Pemilik atau pelapor saja). */
+    public function showFotoMeteran(Request $request, LaporanMeteran $laporan): StreamedResponse
+    {
+        $user = $request->user();
+        $allowed = $user->isPemilik() || $laporan->user_id === $user->id;
+
+        abort_unless($allowed, 403, 'Anda tidak memiliki izin melihat foto meteran ini.');
+
+        return SecureUpload::streamPrivateImage('meteran_private', $laporan->foto_meteran);
     }
 }

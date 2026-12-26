@@ -71,6 +71,23 @@ class PenempatanKamar extends Model
         return $this->hasMany(TagihanSewa::class, 'penempatan_id');
     }
 
+    /** Relasi ke seluruh laporan meteran listrik mandiri penghuni (D10). */
+    public function laporanMeteran(): HasMany
+    {
+        return $this->hasMany(LaporanMeteran::class, 'penempatan_id');
+    }
+
+    /** Ambil angka kWh bulan lalu otomatis dari tagihan terakhir atau kwh_awal saat masuk. */
+    public function kwhLaluOtomatis(): int
+    {
+        $last = $this->tagihanSewa()
+            ->orderByDesc('periode_mulai')
+            ->orderByDesc('id')
+            ->first();
+
+        return $last ? (int) $last->kwh_sekarang : (int) $this->kwh_awal;
+    }
+
     /** Hitung tanggal jatuh tempo untuk bulan periode tertentu dengan clamp akhir bulan (D6). */
     public function hitungTanggalJatuhTempo(Carbon $bulanAcuan): Carbon
     {

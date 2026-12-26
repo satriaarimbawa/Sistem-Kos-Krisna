@@ -6,10 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Kamar;
 use App\Models\KeluhanFasilitas;
 use App\Models\NotifikasiKeluhan;
+use App\Support\SecureUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Maintenance logbook keluhan fasilitas hybrid (portal sistem & rekap WA — D-07 / M-07). */
 class KeluhanController extends Controller
@@ -32,15 +35,10 @@ class KeluhanController extends Controller
         $keluhanList = $query->get();
         $kamarList = Kamar::orderBy('nomor_kamar')->get();
 
-        // Tandai notifikasi keluhan sistem sudah dibaca saat pemilik membuka logbook.
-        NotifikasiKeluhan::where('user_id', $request->user()->id)
-            ->where('status_baca', false)
-            ->update(['status_baca' => true]);
-
         return view('pemilik.keluhan', compact('keluhanList', 'kamarList'));
     }
 
-    /** Input rekap keluhan manual dari WhatsApp (user_id nullable). */
+    /** Input rekap keluhan manual dari WhatsApp (user_id & foto_bukti nullable). */
     public function storeWhatsapp(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -48,15 +46,40 @@ class KeluhanController extends Controller
             'judul_keluhan' => ['required', 'string', 'max:120'],
             'deskripsi' => ['required', 'string'],
             'tanggal_lapor' => ['required', 'date'],
+            'foto_bukti' => SecureUpload::imageRules(false),
         ]);
 
-        KeluhanFasilitas::create(array_merge($validated, [
+        $fotoPath = $request->hasFile('foto_bukti')
+            ? $request->file('foto_bukti')->store('kamar_'.$validated['kamar_id'], 'keluhan_private')
+            : null;
+
+        KeluhanFasilitas::create([
+            'kamar_id' => $validated['kamar_id'],
             'user_id' => null,
+            'judul_keluhan' => $validated['judul_keluhan'],
+            'deskripsi' => $validated['deskripsi'],
+            'foto_bukti' => $fotoPath,
             'sumber_laporan' => 'WhatsApp',
+            'tanggal_lapor' => $validated['tanggal_lapor'],
             'status_penanganan' => 'Pending',
-        ]));
+        ]);
 
         return back()->with('success', 'Rekap keluhan dari WhatsApp berhasil dicatat.');
+    }
+
+    /**
+     * Sajikan foto bukti kerusakan dari disk privat `keluhan_private`.
+     * Invariant (Anti-IDOR): hanya Pemilik Kos atau penghuni pelapor yang boleh membuka berkas.
+     */
+    public function showFoto(Request $request, KeluhanFasilitas $keluhan): StreamedResponse
+    {
+        $user = $request->user();
+        $isOwner = $user->isPemilik();
+        $isReporter = $keluhan->user_id !== null && $keluhan->user_id === $user->id;
+
+        abort_unless($isOwner || $isReporter, 403, 'Anda tidak memiliki izin melihat foto bukti ini.');
+
+        return SecureUpload::streamPrivateImage('keluhan_private', $keluhan->foto_bukti);
     }
 
     /** Perbarui status penanganan keluhan beserta tanggal selesai & catatan perbaikan. */
@@ -76,5 +99,23 @@ class KeluhanController extends Controller
         $keluhan->notifikasi?->update(['status_baca' => true]);
 
         return back()->with('success', 'Status penanganan keluhan berhasil diperbarui.');
+    }
+
+    /** Buka satu notifikasi keluhan, tandai terbaca, lalu redirect ke item keluhan di logbook. */
+    public function openNotification(Request $request, NotifikasiKeluhan $notifikasi): RedirectResponse
+    {
+        abort_unless($notifikasi->user_id === $request->user()->id, 403);
+        $notifikasi->update(['status_baca' => true]);
+
+        return redirect()->to(route('pemilik.keluhan.index').'#keluhan-'.$notifikasi->keluhan_id);
+    }
+
+    /** Tandai satu notifikasi keluhan sebagai sudah dibaca tanpa pindah halaman. */
+    public function markNotificationRead(Request $request, NotifikasiKeluhan $notifikasi): RedirectResponse
+    {
+        abort_unless($notifikasi->user_id === $request->user()->id, 403);
+        $notifikasi->update(['status_baca' => true]);
+
+        return back();
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\KeluhanFasilitas;
 use App\Models\NotifikasiKeluhan;
 use App\Models\User;
+use App\Support\SecureUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -53,17 +54,24 @@ class KeluhanController extends Controller
         $validated = $request->validate([
             'judul_keluhan' => ['required', 'string', 'max:120'],
             'deskripsi' => ['required', 'string', 'max:1000'],
+            'foto_bukti' => SecureUpload::imageRules(true),
         ], [
             'judul_keluhan.required' => 'Judul keluhan wajib diisi.',
             'deskripsi.required' => 'Deskripsi kerusakan wajib diisi.',
+            'foto_bukti.required' => 'Foto bukti kerusakan wajib diambil atau diunggah.',
+            'foto_bukti.image' => 'Bukti kerusakan harus berupa berkas gambar (JPG/PNG/WEBP).',
+            'foto_bukti.max' => 'Ukuran foto bukti maksimal 2 MB.',
         ]);
 
-        DB::transaction(function () use ($request, $penempatan, $validated) {
+        $fotoPath = $request->file('foto_bukti')->store('kamar_'.$penempatan->kamar_id, 'keluhan_private');
+
+        DB::transaction(function () use ($request, $penempatan, $validated, $fotoPath) {
             $keluhan = KeluhanFasilitas::create([
                 'kamar_id' => $penempatan->kamar_id,
                 'user_id' => $request->user()->id,
                 'judul_keluhan' => $validated['judul_keluhan'],
                 'deskripsi' => $validated['deskripsi'],
+                'foto_bukti' => $fotoPath,
                 'sumber_laporan' => 'Sistem',
                 'tanggal_lapor' => now()->toDateString(),
                 'status_penanganan' => 'Pending',

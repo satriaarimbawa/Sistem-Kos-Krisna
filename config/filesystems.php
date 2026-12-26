@@ -47,6 +47,24 @@ return [
             'report' => true,
         ],
 
+        // Disk privat khusus foto bukti kerusakan keluhan fasilitas (diakses pemilik & penghuni pelapor).
+        'keluhan_private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/keluhan'),
+            'serve' => false,
+            'throw' => true,
+            'report' => true,
+        ],
+
+        // Disk privat khusus foto meteran listrik mandiri penghuni (D10).
+        'meteran_private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/meteran'),
+            'serve' => false,
+            'throw' => true,
+            'report' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

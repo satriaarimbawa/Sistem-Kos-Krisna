@@ -38,11 +38,18 @@ class DasborController extends Controller
             ->latest('waktu_kirim')
             ->get();
 
-        $tagihanBelumLunas = TagihanSewa::with(['penempatanKamar.kamar', 'penempatanKamar.penghuni'])
+        $tagihanBelumLunas = TagihanSewa::with([
+            'penempatanKamar.kamar',
+            'penempatanKamar.penghuni',
+            'pembayaran' => fn ($q) => $q->orderBy('tanggal_bayar')->orderBy('id'),
+            'kuitansi',
+        ])
             ->where('status_pembayaran', 'Belum Lunas')
             ->orderBy('tanggal_jatuh_tempo')
-            ->limit(8)
-            ->get();
+            ->paginate(5)
+            ->withQueryString();
+
+        $pemilik = auth()->user()->pemilik;
 
         return view('pemilik.dasbor', compact(
             'totalKamar',
@@ -54,6 +61,7 @@ class DasborController extends Controller
             'keluhanAktif',
             'notifKeluhanBaru',
             'tagihanBelumLunas',
+            'pemilik',
         ));
     }
 }

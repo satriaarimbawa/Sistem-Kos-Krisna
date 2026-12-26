@@ -56,14 +56,14 @@
                     <label class="form-label small fw-semibold">Nomor WhatsApp</label>
                     <input type="text" name="no_whatsapp" class="form-control" value="{{ old('no_whatsapp') }}" placeholder="6281234567890" required>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-4">
                     <label class="form-label small fw-semibold">Skema Sewa</label>
                     <select name="skema_sewa" class="form-select" required>
                         <option value="Bulanan">Bulanan</option>
                         <option value="Tahunan">Tahunan</option>
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-4">
                     <label class="form-label small fw-semibold">Tanggal Masuk</label>
                     <input type="date" name="tanggal_masuk" class="form-control" value="{{ old('tanggal_masuk', now()->toDateString()) }}" required>
                 </div>
@@ -75,12 +75,12 @@
                     <label class="form-label small fw-semibold">kWh Awal</label>
                     <input type="number" name="kwh_awal" class="form-control" min="0" value="{{ old('kwh_awal', 0) }}" required>
                 </div>
-                <div class="col-6 col-md-1">
-                    <label class="form-label small fw-semibold">Dewasa</label>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-semibold">Jumlah Dewasa</label>
                     <input type="number" id="inputJumlahDewasa" name="jumlah_dewasa" class="form-control" min="1" max="10" value="{{ old('jumlah_dewasa', 1) }}" required>
                 </div>
-                <div class="col-6 col-md-1">
-                    <label class="form-label small fw-semibold">Anak</label>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-semibold">Jumlah Anak</label>
                     <input type="number" name="jumlah_anak" class="form-control" min="0" max="10" value="{{ old('jumlah_anak', 0) }}" required>
                 </div>
             </div>
@@ -105,8 +105,8 @@
             @php
                 $sisa = (float) $p->tagihanSewa->where('status_pembayaran', 'Belum Lunas')->sum('sisa_tagihan');
             @endphp
-            <div class="border rounded p-3">
-                <div class="d-flex flex-column flex-md-row justify-content-between gap-2">
+            <div class="border rounded-3 p-3 bg-white">
+                <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
                     <div>
                         <div class="fw-bold">
                             Kamar {{ $p->kamar->nomor_kamar }}
@@ -124,18 +124,68 @@
                             @endif
                         </div>
                     </div>
-                    <div class="d-flex flex-wrap gap-1 align-items-start">
-                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalPenempatan{{ $p->id }}">Ubah / KTP ({{ $p->fotoKtp->count() }})</button>
-                        <form method="POST" action="{{ route('pemilik.penghuni.reset-password', $p->penghuni) }}" onsubmit="return confirm('Reset password untuk {{ $p->penghuni->nama_lengkap }}?')">
+                    <div class="kk-action-group flex-shrink-0">
+                        <button type="button" class="btn btn-sm btn-outline-info text-nowrap" data-bs-toggle="modal" data-bs-target="#modalLihatKtp{{ $p->id }}">
+                            <i class="bi bi-card-image me-1"></i>Lihat KTP ({{ $p->fotoKtp->count() }})
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#modalPenempatan{{ $p->id }}">
+                            <i class="bi bi-pencil-square me-1"></i>Ubah Data
+                        </button>
+                        <form method="POST" action="{{ route('pemilik.penghuni.reset-password', $p->penghuni) }}" class="m-0" onsubmit="return confirm('Reset password untuk {{ $p->penghuni->nama_lengkap }}?')">
                             @csrf
-                            <button type="submit" class="btn btn-sm btn-outline-warning">Reset Password</button>
-                        </form>
-                        <form method="POST" action="{{ route('pemilik.penempatan.checkout', $p) }}" onsubmit="return confirm('Checkout {{ $p->penghuni->nama_lengkap }} dari Kamar {{ $p->kamar->nomor_kamar }}?')">
-                            @csrf
-                            <button type="submit" class="btn btn-sm btn-outline-danger" @disabled($sisa > 0) title="{{ $sisa > 0 ? 'Wajib lunasi sisa tagihan dulu' : 'Checkout penghuni' }}">
-                                Checkout
+                            <button type="submit" class="btn btn-sm btn-outline-warning w-100 text-nowrap">
+                                <i class="bi bi-key me-1"></i>Reset Password
                             </button>
                         </form>
+                        <form method="POST" action="{{ route('pemilik.penempatan.checkout', $p) }}" class="m-0" onsubmit="return confirm('Checkout {{ $p->penghuni->nama_lengkap }} dari Kamar {{ $p->kamar->nomor_kamar }}?')">
+                            @csrf
+                            <button type="submit" class="btn btn-sm btn-outline-danger w-100 text-nowrap" @disabled($sisa > 0) title="{{ $sisa > 0 ? 'Wajib lunasi sisa tagihan dulu' : 'Checkout penghuni' }}">
+                                <i class="bi bi-box-arrow-right me-1"></i>Checkout
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Modal Read-Only Khusus Lihat KTP (tanpa form edit) --}}
+            <div class="modal fade" id="modalLihatKtp{{ $p->id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title h6 fw-bold">
+                                <i class="bi bi-shield-lock text-primary me-1"></i>Foto KTP — Kamar {{ $p->kamar->nomor_kamar }} ({{ $p->penghuni->nama_lengkap }})
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                        </div>
+                        <div class="modal-body">
+                            @if ($p->fotoKtp->isEmpty())
+                                <div class="text-center text-muted py-4 small">Belum ada foto KTP yang diunggah untuk kamar ini.</div>
+                            @else
+                                <div class="row g-3">
+                                    @foreach ($p->fotoKtp as $ktp)
+                                        <div class="col-12 col-md-6">
+                                            <div class="border rounded-3 p-2 bg-light h-100">
+                                                <a href="{{ route('pemilik.ktp.show', $ktp) }}" target="_blank" title="Klik untuk ukuran penuh">
+                                                    <img src="{{ route('pemilik.ktp.show', $ktp) }}"
+                                                         alt="Foto KTP {{ $ktp->nama_dewasa }}"
+                                                         class="w-100 rounded border bg-white"
+                                                         style="max-height: 220px; object-fit: contain;">
+                                                </a>
+                                                <div class="d-flex justify-content-between align-items-center mt-2 px-1">
+                                                    <div class="small">
+                                                        <div class="fw-semibold">{{ $ktp->nama_dewasa }}</div>
+                                                        <div class="text-muted" style="font-size: 0.72rem;">Diunggah: {{ $ktp->tanggal_unggah->translatedFormat('d M Y') }}</div>
+                                                    </div>
+                                                    <a href="{{ route('pemilik.ktp.show', $ktp) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                        <i class="bi bi-arrows-fullscreen"></i>
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
                     </div>
                 </div>
             </div>
@@ -179,17 +229,27 @@
                             <div class="row g-2 mb-3">
                                 @forelse ($p->fotoKtp as $ktp)
                                     <div class="col-12 col-sm-6">
-                                        <div class="border rounded p-2 d-flex justify-content-between align-items-center gap-2">
-                                            <div class="small">
-                                                <div class="fw-semibold">{{ $ktp->nama_dewasa }}</div>
-                                                <div class="text-muted">{{ $ktp->tanggal_unggah->translatedFormat('d M Y') }}</div>
-                                            </div>
-                                            <div class="d-flex gap-1">
-                                                <a href="{{ route('pemilik.ktp.show', $ktp) }}" target="_blank" class="btn btn-sm btn-outline-primary">Lihat</a>
-                                                <form method="POST" action="{{ route('pemilik.ktp.destroy', $ktp) }}" onsubmit="return confirm('Hapus foto KTP ini?')">
-                                                    @csrf @method('DELETE')
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-                                                </form>
+                                        <div class="border rounded-3 p-2 h-100 d-flex flex-column gap-2 bg-white">
+                                            <a href="{{ route('pemilik.ktp.show', $ktp) }}" target="_blank" class="d-block" title="Klik untuk buka ukuran penuh">
+                                                <img src="{{ route('pemilik.ktp.show', $ktp) }}"
+                                                     alt="Foto KTP {{ $ktp->nama_dewasa }}"
+                                                     class="w-100 rounded border"
+                                                     style="height: 140px; object-fit: cover;">
+                                            </a>
+                                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                                <div class="small">
+                                                    <div class="fw-semibold">{{ $ktp->nama_dewasa }}</div>
+                                                    <div class="text-muted" style="font-size: 0.72rem;">{{ $ktp->tanggal_unggah->translatedFormat('d M Y') }}</div>
+                                                </div>
+                                                <div class="d-flex gap-1">
+                                                    <a href="{{ route('pemilik.ktp.show', $ktp) }}" target="_blank" class="btn btn-sm btn-outline-primary" title="Buka penuh">
+                                                        <i class="bi bi-arrows-fullscreen"></i>
+                                                    </a>
+                                                    <form method="POST" action="{{ route('pemilik.ktp.destroy', $ktp) }}" onsubmit="return confirm('Hapus foto KTP ini?')">
+                                                        @csrf @method('DELETE')
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus"><i class="bi bi-trash"></i></button>
+                                                    </form>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -206,10 +266,13 @@
                                 </div>
                                 <div class="col-md-5">
                                     <label class="form-label small">File Foto KTP (JPG/PNG/WEBP, max 2MB)</label>
-                                    <input type="file" name="file_ktp" class="form-control form-control-sm" accept="image/*" required>
+                                    <input type="file" name="file_ktp" class="form-control form-control-sm js-ktp-preview" data-preview-target="previewKtpAdd{{ $p->id }}" accept="image/*" required>
                                 </div>
                                 <div class="col-md-2">
                                     <button type="submit" class="btn btn-sm btn-success w-100">Unggah</button>
+                                </div>
+                                <div class="col-12 d-none" id="previewKtpAdd{{ $p->id }}Wrap">
+                                    <img id="previewKtpAdd{{ $p->id }}" src="" alt="Preview KTP" class="rounded border mt-1" style="max-height: 120px; object-fit: cover;">
                                 </div>
                             </form>
                         </div>
@@ -228,23 +291,46 @@
     const dewasaInput = document.getElementById('inputJumlahDewasa');
     const container = document.getElementById('ktpSlotsContainer');
 
+    function bindPreview(inputEl) {
+        inputEl.addEventListener('change', () => {
+            const targetId = inputEl.dataset.previewTarget;
+            const img = document.getElementById(targetId);
+            const wrap = document.getElementById(targetId + 'Wrap');
+            const file = inputEl.files && inputEl.files[0];
+            if (!img || !wrap) return;
+            if (!file) {
+                img.src = '';
+                wrap.classList.add('d-none');
+                return;
+            }
+            img.src = URL.createObjectURL(file);
+            wrap.classList.remove('d-none');
+        });
+    }
+
     function renderKtpSlots() {
         if (!dewasaInput || !container) return;
         const count = Math.max(1, Math.min(10, parseInt(dewasaInput.value || '1', 10)));
         container.innerHTML = '';
         for (let i = 1; i <= count; i++) {
+            const previewId = `previewKtpSlot${i}`;
             container.insertAdjacentHTML('beforeend', `
                 <div class="col-12 col-md-6">
-                    <div class="border bg-white rounded p-2">
+                    <div class="border bg-white rounded-3 p-2">
                         <div class="small fw-semibold mb-1">KTP Dewasa #${i}</div>
                         <input type="text" name="ktp_nama[]" class="form-control form-control-sm mb-2" placeholder="Nama sesuai KTP #${i}" required>
-                        <input type="file" name="ktp_foto[]" class="form-control form-control-sm" accept="image/*" required>
+                        <input type="file" name="ktp_foto[]" class="form-control form-control-sm js-ktp-preview" data-preview-target="${previewId}" accept="image/*" required>
+                        <div class="d-none mt-2" id="${previewId}Wrap">
+                            <img id="${previewId}" src="" alt="Preview KTP #${i}" class="w-100 rounded border" style="max-height: 140px; object-fit: cover;">
+                        </div>
                     </div>
                 </div>
             `);
         }
+        container.querySelectorAll('.js-ktp-preview').forEach(bindPreview);
     }
 
+    document.querySelectorAll('.js-ktp-preview').forEach(bindPreview);
     dewasaInput?.addEventListener('input', renderKtpSlots);
     renderKtpSlots();
 </script>

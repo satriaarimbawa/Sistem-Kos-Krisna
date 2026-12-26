@@ -146,4 +146,16 @@ class AuthRbacTest extends TestCase
             ])
             ->assertSessionHasErrors('current_password');
     }
+
+    public function test_authenticated_user_visiting_root_or_login_redirects_cleanly_without_loop(): void
+    {
+        $pemilik = $this->createPemilik();
+        $penghuni = $this->createPenghuni();
+
+        $this->actingAs($pemilik)->get('/')->assertRedirect(route('pemilik.dasbor'));
+        $this->actingAs($pemilik)->get('/login')->assertRedirect('/');
+
+        $this->actingAs($penghuni)->get('/')->assertRedirect(route('penghuni.beranda'));
+        $this->actingAs($penghuni)->get('/login')->assertRedirect('/');
+    }
 }

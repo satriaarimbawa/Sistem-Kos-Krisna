@@ -22,6 +22,10 @@
 /storage/pail
 /storage/app/private/ktp/*
 !/storage/app/private/ktp/.gitkeep
+/storage/app/private/keluhan/*
+!/storage/app/private/keluhan/.gitkeep
+/storage/app/private/meteran/*
+!/storage/app/private/meteran/.gitkeep
 /database/*.sqlite
 /vendor
 _ide_helper.php

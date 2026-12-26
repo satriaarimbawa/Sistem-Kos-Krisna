@@ -16,6 +16,7 @@ class KeluhanFasilitas extends Model
         'user_id',
         'judul_keluhan',
         'deskripsi',
+        'foto_bukti',
         'sumber_laporan',
         'tanggal_lapor',
         'status_penanganan',

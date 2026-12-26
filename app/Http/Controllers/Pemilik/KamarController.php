@@ -26,7 +26,7 @@ class KamarController extends Controller
             $query->where('status_kamar', $request->status);
         }
 
-        $kamarList = $query->with('penempatanAktif.penghuni')->get();
+        $kamarList = $query->with('penempatanAktif.penghuni')->paginate(8)->withQueryString();
         $tarifAktif = PengaturanTarif::aktifPada();
         $riwayatTarif = PengaturanTarif::orderByDesc('berlaku_mulai')->orderByDesc('id')->limit(5)->get();
 

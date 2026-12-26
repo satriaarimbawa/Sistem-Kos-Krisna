@@ -1,0 +1,81 @@
+<?php
+
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\Pemilik\DasborController;
+use App\Http\Controllers\Pemilik\KamarController;
+use App\Http\Controllers\Pemilik\KeluhanController;
+use App\Http\Controllers\Pemilik\LaporanController;
+use App\Http\Controllers\Pemilik\PenghuniController;
+use App\Http\Controllers\Pemilik\ProfilController;
+use App\Http\Controllers\Pemilik\TagihanController;
+use Illuminate\Support\Facades\Route;
+
+// Redirect root ke login (atau ke beranda sesuai role jika sudah masuk).
+Route::get('/', fn () => redirect()->route('login'));
+
+// Autentikasi (Publik)
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [LoginController::class, 'login'])->name('login.post');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+
+    // Ganti password mandiri (Pemilik & Penghuni — D7)
+    Route::get('/ubah-password', [PasswordController::class, 'edit'])->name('password.edit');
+    Route::put('/ubah-password', [PasswordController::class, 'update'])->name('password.update');
+});
+
+// Portal Pemilik Kos (Admin Utama)
+Route::middleware(['auth', 'role:pemilik'])
+    ->prefix('pemilik')
+    ->name('pemilik.')
+    ->group(function () {
+        // Dasbor & Notifikasi (D-02)
+        Route::get('/dasbor', [DasborController::class, 'index'])->name('dasbor');
+
+        // Profil & Rekening Kuitansi (D-03)
+        Route::get('/profil', [ProfilController::class, 'edit'])->name('profil.edit');
+        Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
+
+        // Master Kamar & Tarif Dinamis (D-04)
+        Route::get('/kamar', [KamarController::class, 'index'])->name('kamar.index');
+        Route::post('/kamar', [KamarController::class, 'store'])->name('kamar.store');
+        Route::put('/kamar/{kamar}', [KamarController::class, 'update'])->name('kamar.update');
+        Route::delete('/kamar/{kamar}', [KamarController::class, 'destroy'])->name('kamar.destroy');
+        Route::post('/tarif', [KamarController::class, 'storeTarif'])->name('tarif.store');
+
+        // Penghuni, Foto KTP Privat, Akun Otomatis & Checkout (D-05)
+        Route::get('/penghuni', [PenghuniController::class, 'index'])->name('penghuni.index');
+        Route::post('/penghuni', [PenghuniController::class, 'store'])->name('penghuni.store');
+        Route::put('/penempatan/{penempatan}', [PenghuniController::class, 'updatePenempatan'])->name('penempatan.update');
+        Route::post('/penempatan/{penempatan}/ktp', [PenghuniController::class, 'storeKtp'])->name('penempatan.ktp.store');
+        Route::get('/ktp/{fotoKtp}', [PenghuniController::class, 'showKtp'])->name('ktp.show');
+        Route::delete('/ktp/{fotoKtp}', [PenghuniController::class, 'destroyKtp'])->name('ktp.destroy');
+        Route::post('/penghuni/{penghuni}/reset-password', [PenghuniController::class, 'resetPassword'])->name('penghuni.reset-password');
+        Route::post('/penempatan/{penempatan}/checkout', [PenghuniController::class, 'checkout'])->name('penempatan.checkout');
+
+        // Transaksi Tagihan, Konfirmasi Pembayaran & Kuitansi WA (D-06, M-12, K-01, K-02)
+        Route::get('/tagihan', [TagihanController::class, 'index'])->name('tagihan.index');
+        Route::post('/tagihan', [TagihanController::class, 'store'])->name('tagihan.store');
+        Route::post('/tagihan/{tagihan}/bayar', [TagihanController::class, 'konfirmasiPembayaran'])->name('tagihan.bayar');
+        Route::get('/tagihan/{tagihan}/kuitansi', [TagihanController::class, 'kuitansi'])->name('tagihan.kuitansi');
+
+        // Maintenance Logbook Keluhan Hybrid (D-07)
+        Route::get('/keluhan', [KeluhanController::class, 'index'])->name('keluhan.index');
+        Route::post('/keluhan/whatsapp', [KeluhanController::class, 'storeWhatsapp'])->name('keluhan.whatsapp');
+        Route::put('/keluhan/{keluhan}/status', [KeluhanController::class, 'updateStatus'])->name('keluhan.status');
+
+        // Laporan Rekapitulasi Berkala (D-08)
+        Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+    });
+
+// Portal Penghuni Kos
+Route::middleware(['auth', 'role:penghuni'])
+    ->prefix('penghuni')
+    ->name('penghuni.')
+    ->group(function () {
+        Route::get('/beranda', fn () => view('penghuni.beranda'))->name('beranda');
+    });

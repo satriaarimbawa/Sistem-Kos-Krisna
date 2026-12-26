@@ -9,6 +9,9 @@ use App\Http\Controllers\Pemilik\LaporanController;
 use App\Http\Controllers\Pemilik\PenghuniController;
 use App\Http\Controllers\Pemilik\ProfilController;
 use App\Http\Controllers\Pemilik\TagihanController;
+use App\Http\Controllers\Penghuni\BerandaController;
+use App\Http\Controllers\Penghuni\KeluhanController as PenghuniKeluhanController;
+use App\Http\Controllers\Penghuni\KuitansiController as PenghuniKuitansiController;
 use Illuminate\Support\Facades\Route;
 
 // Redirect root ke login (atau ke beranda sesuai role jika sudah masuk).
@@ -77,5 +80,9 @@ Route::middleware(['auth', 'role:penghuni'])
     ->prefix('penghuni')
     ->name('penghuni.')
     ->group(function () {
-        Route::get('/beranda', fn () => view('penghuni.beranda'))->name('beranda');
+        Route::get('/beranda', [BerandaController::class, 'index'])->name('beranda');
+        Route::get('/kuitansi', [PenghuniKuitansiController::class, 'index'])->name('kuitansi.index');
+        Route::get('/kuitansi/{tagihan}', [PenghuniKuitansiController::class, 'show'])->name('kuitansi.show');
+        Route::get('/keluhan', [PenghuniKeluhanController::class, 'index'])->name('keluhan.index');
+        Route::post('/keluhan', [PenghuniKeluhanController::class, 'store'])->name('keluhan.store');
     });

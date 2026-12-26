@@ -21,10 +21,10 @@
             <a href="{{ route('penghuni.beranda') }}" class="kk-nav-link {{ request()->routeIs('penghuni.beranda') ? 'active' : '' }}">
                 <i class="bi bi-house-door"></i><span>Info Kamar & Tagihan</span>
             </a>
-            <a href="#" class="kk-nav-link disabled text-muted" aria-disabled="true">
+            <a href="{{ route('penghuni.kuitansi.index') }}" class="kk-nav-link {{ request()->routeIs('penghuni.kuitansi.*') ? 'active' : '' }}">
                 <i class="bi bi-file-image"></i><span>Arsip Kuitansi</span>
             </a>
-            <a href="#" class="kk-nav-link disabled text-muted" aria-disabled="true">
+            <a href="{{ route('penghuni.keluhan.index') }}" class="kk-nav-link {{ request()->routeIs('penghuni.keluhan.*') ? 'active' : '' }}">
                 <i class="bi bi-tools"></i><span>Keluhan Fasilitas</span>
             </a>
             <a href="{{ route('password.edit') }}" class="kk-nav-link {{ request()->routeIs('password.*') ? 'active' : '' }}">
@@ -65,10 +65,10 @@
         <a href="{{ route('penghuni.beranda') }}" class="kk-bottom-item {{ request()->routeIs('penghuni.beranda') ? 'active' : '' }}">
             <i class="bi bi-house-door"></i><span>Beranda</span>
         </a>
-        <a href="#" class="kk-bottom-item text-muted">
+        <a href="{{ route('penghuni.kuitansi.index') }}" class="kk-bottom-item {{ request()->routeIs('penghuni.kuitansi.*') ? 'active' : '' }}">
             <i class="bi bi-file-image"></i><span>Kuitansi</span>
         </a>
-        <a href="#" class="kk-bottom-item text-muted">
+        <a href="{{ route('penghuni.keluhan.index') }}" class="kk-bottom-item {{ request()->routeIs('penghuni.keluhan.*') ? 'active' : '' }}">
             <i class="bi bi-tools"></i><span>Keluhan</span>
         </a>
     </nav>
@@ -81,6 +81,8 @@
         </div>
         <div class="offcanvas-body d-flex flex-column gap-2">
             <a href="{{ route('penghuni.beranda') }}" class="btn btn-light text-start btn-touch"><i class="bi bi-house-door me-2"></i>Info Kamar & Tagihan</a>
+            <a href="{{ route('penghuni.kuitansi.index') }}" class="btn btn-light text-start btn-touch"><i class="bi bi-file-image me-2"></i>Arsip Kuitansi</a>
+            <a href="{{ route('penghuni.keluhan.index') }}" class="btn btn-light text-start btn-touch"><i class="bi bi-tools me-2"></i>Keluhan Fasilitas</a>
             <a href="{{ route('password.edit') }}" class="btn btn-light text-start btn-touch"><i class="bi bi-shield-lock me-2"></i>Ubah Password</a>
             <hr>
             <form method="POST" action="{{ route('logout') }}" class="mt-auto">
